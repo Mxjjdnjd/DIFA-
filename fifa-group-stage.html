@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group Stage — Tournament Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pitch-dark:#0a3527;
+    --pitch-mid:#0e4633;
+    --pitch-line: rgba(245,241,232,0.09);
+    --chalk:#f3efe4;
+    --chalk-dim: rgba(243,239,228,0.62);
+    --gold:#e7b93f;
+    --gold-dim:#a9822c;
+    --panel:#0d3e2d;
+    --panel-border: rgba(231,185,63,0.22);
+    --red:#c1453c;
+    --win:#3f8f5f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(180deg, var(--pitch-dark) 0 64px, var(--pitch-mid) 64px 128px);
+    color:var(--chalk);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:0 0 60px 0;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px;}
+
+  header{
+    padding:38px 20px 26px;
+    text-align:center;
+    border-bottom:1px solid var(--pitch-line);
+    background:linear-gradient(180deg, rgba(0,0,0,0.18), transparent);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.28em;
+    color:var(--gold);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h1{
+    font-family:'Oswald',sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    font-size:clamp(32px,6vw,54px);
+    margin:0;
+    color:var(--chalk);
+    text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+  }
+  h1 span{color:var(--gold);}
+  .sub{
+    font-size:13px;
+    color:var(--chalk-dim);
+    margin-top:8px;
+  }
+
+  nav.tabs{
+    display:flex;
+    justify-content:center;
+    gap:0;
+    margin:26px auto 0;
+    max-width:640px;
+    border:1px solid var(--panel-border);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  nav.tabs button{
+    flex:1;
+    padding:13px 10px;
+    background:var(--panel);
+    color:var(--chalk-dim);
+    border:none;
+    border-right:1px solid var(--panel-border);
+    font-family:'Oswald',sans-serif;
+    font-weight:600;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    font-size:12.5px;
+    cursor:pointer;
+    transition:background .15s, color .15s;
+  }
+  nav.tabs button:last-child{border-right:none;}
+  nav.tabs button.active{background:var(--gold);color:#1b1204;}
+  nav.tabs button:not(.active):hover{background:rgba(231,185,63,0.12);color:var(--chalk);}
+
+  main{padding-top:30px;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:10px;
+    padding:22px;
+    margin-bottom:18px;
+  }
+  .card h2{
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    font-size:15px;
+    color:var(--gold);
+    margin:0 0 16px 0;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .card h2::before{
+    content:"";
+    width:16px;height:16px;
+    border:2px solid var(--gold);
+    border-radius:50%;
+    display:inline-block;
+  }
+
+  label{
+    display:block;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--chalk-dim);
+    margin-bottom:6px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  input[type=text], input[type=number], select{
+    width:100%;
+    background:#092e21;
+    border:1px solid var(--panel-border);
+    color:var(--chalk);
+    padding:10px 12px;
+    border-radius:6px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    outline:none;
+  }
+  input:focus, select:focus{border-color:var(--gold);}
+  select{cursor:pointer;}
+
+  .btn{
+    font-family:'Oswald',sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    font-weight:600;
+    font-size:13px;
+    background:var(--gold);
+    color:#1b1204;
+    border:none;
+    padding:12px 22px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:transform .1s, background .15s;
+  }
+  .btn:hover{background:#f2c65a;}
+  .btn:active{transform:scale(0.98);}
+  .btn.ghost{
+    background:transparent;
+    border:1px solid var(--panel-border);
+    color:var(--chalk);
+  }
+  .btn.ghost:hover{border-color:var(--gold);color:var(--gold);}
+  .btn.small{padding:8px 14px;font-size:11.5px;}
+
+  .group-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+    margin-top:14px;
+  }
+  @media(max-width:600px){.group-grid{grid-template-columns:1fr;}}
+
+  .team-slot{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .jersey{
+    width:26px;height:26px;min-width:26px;
+    border-radius:50%;
+    background:var(--pitch-mid);
+    border:1px solid var(--gold-dim);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;color:var(--gold);
+  }
+
+  .empty{
+    text-align:center;
+    padding:50px 20px;
+    color:var(--chalk-dim);
+    font-size:13.5px;
+  }
+  .empty .btn{margin-top:16px;}
+
+  .group-select-row{display:flex;gap:12px;align-items:flex-end;margin-bottom:18px;flex-wrap:wrap;}
+  .group-select-row > div{flex:1;min-width:180px;}
+
+  .fixture{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:12px 14px;
+    border:1px solid var(--panel-border);
+    border-radius:8px;
+    margin-bottom:10px;
+    background:rgba(0,0,0,0.12);
+  }
+  .fixture .teamname{
+    font-family:'Oswald',sans-serif;
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+    flex:1;
+  }
+  .fixture .teamname.right{text-align:right;}
+  .score-box{
+    display:flex;align-items:center;gap:8px;
+    background:#071f16;
+    border:1px solid var(--gold-dim);
+    border-radius:6px;
+    padding:6px 10px;
+  }
+  .score-box input{
+    width:34px;
+    text-align:center;
+    background:transparent;
+    border:none;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:18px;
+    font-weight:600;
+    color:var(--gold);
+    padding:0;
+  }
+  .score-box span{color:var(--chalk-dim);font-family:'IBM Plex Mono',monospace;}
+  .played-badge{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9.5px;
+    color:var(--win);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin-left:10px;
+    white-space:nowrap;
+  }
+
+  table.standings{
+    width:100%;
+    border-collapse:collapse;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px;
+  }
+  table.standings th{
+    text-align:center;
+    color:var(--gold);
+    font-size:10.5px;
+    letter-spacing:0.05em;
+    padding:8px 4px;
+    border-bottom:1px solid var(--panel-border);
+  }
+  table.standings th:first-child{text-align:left;padding-left:6px;}
+  table.standings td{
+    text-align:center;
+    padding:9px 4px;
+    border-bottom:1px solid rgba(245,241,232,0.06);
+  }
+  table.standings td:first-child{
+    text-align:left;
+    padding-left:6px;
+    font-family:'Oswald',sans-serif;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.02em;
+  }
+  table.standings td.pts{color:var(--gold);font-weight:600;}
+  tr.qualified td:first-child{color:var(--chalk);}
+  tr.qualified{background:rgba(231,185,63,0.06);}
+  .qbadge{
+    display:inline-block;
+    width:16px;height:16px;
+    border-radius:50%;
+    background:var(--gold);
+    color:#1b1204;
+    font-size:9px;
+    line-height:16px;
+    text-align:center;
+    margin-left:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+  }
+
+  .ko-group{margin-bottom:8px;font-size:13px;}
+  .ko-group b{color:var(--gold);}
+  .matchup{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 14px;border:1px solid var(--panel-border);border-radius:8px;
+    margin-bottom:8px;font-family:'Oswald',sans-serif;text-transform:uppercase;font-size:13px;
+  }
+  .matchup .vs{color:var(--gold-dim);font-family:'IBM Plex Mono',monospace;font-size:11px;}
+
+  footer{
+    text-align:center;
+    color:var(--chalk-dim);
+    font-size:11px;
+    margin-top:40px;
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:0.04em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Round Robin · Auto Standings · Live Tiebreaks</div>
+  <h1>Group <span>Stage</span></h1>
+  <div class="sub">Build your groups, play the fixtures, watch the table sort itself.</div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs">
+    <button class="active" data-tab="setup">Setup</button>
+    <button data-tab="fixtures">Fixtures</button>
+    <button data-tab="standings">Standings</button>
+    <button data-tab="knockout">Knockout</button>
+  </nav>
+
+  <main>
+    <!-- SETUP -->
+    <section class="panel active" id="tab-setup">
+      <div class="card">
+        <h2>Tournament Size</h2>
+        <label for="numGroups">Number of groups (1–8, 4 teams each)</label>
+        <input type="number" id="numGroups" min="1" max="8" value="2">
+        <div style="margin-top:14px;">
+          <button class="btn" id="buildGroupsBtn">Build Group Slots</button>
+        </div>
+      </div>
+
+      <div id="groupSetupArea"></div>
+
+      <div id="generateArea" style="display:none;">
+        <button class="btn" id="generateBtn">Generate Tournament</button>
+      </div>
+    </section>
+
+    <!-- FIXTURES -->
+    <section class="panel" id="tab-fixtures">
+      <div id="fixturesContent"></div>
+    </section>
+
+    <!-- STANDINGS -->
+    <section class="panel" id="tab-standings">
+      <div id="standingsContent"></div>
+    </section>
+
+    <!-- KNOCKOUT -->
+    <section class="panel" id="tab-knockout">
+      <div id="knockoutContent"></div>
+    </section>
+  </main>
+
+  <footer>GOLD = QUALIFIED FOR ROUND OF NEXT STAGE &nbsp;·&nbsp; TIEBREAK ORDER: PTS → GD → GF → HEAD-TO-HEAD</footer>
+</div>
+
+<script>
+let groups = []; // {name, teams:[{name}], matches:[{t1,t2,s1,s2,played}]}
+
+const TEAMS_PER_GROUP = 4;
+
+function groupLetter(i){ return String.fromCharCode(65+i); }
+
+// ---------- TAB SWITCHING ----------
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='fixtures') renderFixtures();
+    if(btn.dataset.tab==='standings') renderStandings();
+    if(btn.dataset.tab==='knockout') renderKnockout();
+  });
+});
+
+// ---------- SETUP ----------
+document.getElementById('buildGroupsBtn').addEventListener('click', ()=>{
+  let n = parseInt(document.getElementById('numGroups').value);
+  if(isNaN(n) || n<1) n=1;
+  if(n>8) n=8;
+  document.getElementById('numGroups').value = n;
+
+  const area = document.getElementById('groupSetupArea');
+  area.innerHTML = '';
+
+  for(let g=0; g<n; g++){
+    const card = document.createElement('div');
+    card.className='card';
+    let inner = `<h2>Group ${groupLetter(g)}</h2><div class="group-grid">`;
+    for(let t=0;t<TEAMS_PER_GROUP;t++){
+      inner += `
+        <div class="team-slot">
+          <div class="jersey">${t+1}</div>
+          <input type="text" placeholder="Team ${t+1} name" id="g${g}t${t}" value="">
+        </div>`;
+    }
+    inner += `</div>`;
+    card.innerHTML = inner;
+    area.appendChild(card);
+  }
+
+  document.getElementById('generateArea').style.display = n>0 ? 'block':'none';
+});
+
+document.getElementById('generateBtn').addEventListener('click', ()=>{
+  let n = parseInt(document.getElementById('numGroups').value);
+  groups = [];
+
+  for(let g=0; g<n; g++){
+    const teams = [];
+    for(let t=0;t<TEAMS_PER_GROUP;t++){
+      const val = document.getElementById(`g${g}t${t}`).value.trim();
+      teams.push({ name: val || `Team ${groupLetter(g)}${t+1}` });
+    }
+    const matches = [];
+    for(let i=0;i<TEAMS_PER_GROUP;i++){
+      for(let j=i+1;j<TEAMS_PER_GROUP;j++){
+        matches.push({ t1:i, t2:j, s1:0, s2:0, played:false });
+      }
+    }
+    groups.push({ name:`Group ${groupLetter(g)}`, teams, matches });
+  }
+
+  // jump to fixtures tab
+  document.querySelector('nav.tabs button[data-tab="fixtures"]').click();
+});
+
+// ---------- FIXTURES ----------
+function renderFixtures(){
+  const el = document.getElementById('fixturesContent');
+  if(groups.length===0){
+    el.innerHTML = `<div class="card empty">No tournament yet.<br>Head to Setup to build your groups.
+      <div><button class="btn ghost small" onclick="document.querySelector('nav.tabs button[data-tab=setup]').click()">Go to Setup</button></div></div>`;
+    return;
+  }
+
+  let sel = `<div class="card"><div class="group-select-row"><div>
+      <label>Select group</label>
+      <select id="fixtureGroupSelect">`;
+  groups.forEach((g,i)=> sel += `<option value="${i}">${g.name}</option>`);
+  sel += `</select></div></div></div>`;
+
+  el.innerHTML = sel;
+  document.getElementById('fixtureGroupSelect').addEventListener('change', renderFixtureList);
+  renderFixtureList();
+}
+
+function renderFixtureList(){
+  const idx = parseInt(document.getElementById('fixtureGroupSelect').value);
+  const g = groups[idx];
+  const el = document.getElementById('fixturesContent');
+
+  let card = document.getElementById('fixtureListCard');
+  if(card) card.remove();
+
+  card = document.createElement('div');
+  card.className='card';
+  card.id='fixtureListCard';
+  let inner = `<h2>${g.name} · Matches</h2>`;
+
+  g.matches.forEach((m, mi)=>{
+    const t1 = g.teams[m.t1].name;
+    const t2 = g.teams[m.t2].name;
+    inner += `
+      <div class="fixture">
+        <div class="teamname">${t1}</div>
+        <div class="score-box">
+          <input type="number" min="0" value="${m.s1}" id="s_${idx}_${mi}_1">
+          <span>—</span>
+          <input type="number" min="0" value="${m.s2}" id="s_${idx}_${mi}_2">
+        </div>
+        <div class="teamname right">${t2}</div>
+        ${m.played ? '<span class="played-badge">● Played</span>' : ''}
+      </div>`;
+  });
+
+  inner += `<div style="margin-top:10px;"><button class="btn small" id="saveFixturesBtn">Save Results</button></div>`;
+  card.innerHTML = inner;
+  el.appendChild(card);
+
+  document.getElementById('saveFixturesBtn').addEventListener('click', ()=>{
+    g.matches.forEach((m, mi)=>{
+      const s1 = parseInt(document.getElementById(`s_${idx}_${mi}_1`).value);
+      const s2 = parseInt(document.getElementById(`s_${idx}_${mi}_2`).value);
+      m.s1 = isNaN(s1)?0:s1;
+      m.s2 = isNaN(s2)?0:s2;
+      m.played = true;
+    });
+    renderFixtureList();
+  });
+}
+
+// ---------- STANDINGS ENGINE ----------
+function computeStats(g){
+  const stats = g.teams.map(t=>({
+    name:t.name, played:0, won:0, drawn:0, lost:0, gf:0, ga:0, gd:0, pts:0
+  }));
+
+  g.matches.forEach(m=>{
+    if(!m.played) return;
+    const a = stats[m.t1], b = stats[m.t2];
+    a.played++; b.played++;
+    a.gf+=m.s1; a.ga+=m.s2;
+    b.gf+=m.s2; b.ga+=m.s1;
+    a.gd = a.gf-a.ga; b.gd = b.gf-b.ga;
+    if(m.s1>m.s2){ a.won++; a.pts+=3; b.lost++; }
+    else if(m.s1<m.s2){ b.won++; b.pts+=3; a.lost++; }
+    else { a.drawn++; b.drawn++; a.pts+=1; b.pts+=1; }
+  });
+  return stats;
+}
+
+function headToHead(g, idxA, idxB){
+  for(const m of g.matches){
+    if(!m.played) continue;
+    if(m.t1===idxA && m.t2===idxB) return m.s1>m.s2?1:(m.s1<m.s2?-1:0);
+    if(m.t1===idxB && m.t2===idxA) return m.s2>m.s1?1:(m.s2<m.s1?-1:0);
+  }
+  return 0;
+}
+
+function sortedIndices(g){
+  const stats = computeStats(g);
+  const order = g.teams.map((_,i)=>i);
+  order.sort((ai,bi)=>{
+    const a = stats[ai], b = stats[bi];
+    if(a.pts !== b.pts) return b.pts - a.pts;
+    if(a.gd !== b.gd) return b.gd - a.gd;
+    if(a.gf !== b.gf) return b.gf - a.gf;
+    const h2h = headToHead(g, ai, bi);
+    if(h2h !== 0) return -h2h;
+    return a.name.localeCompare(b.name);
+  });
+  return { order, stats };
+}
+
+function renderStandings(){
+  const el = document.getElementById('standingsContent');
+  if(groups.length===0){
+    el.innerHTML = `<div class="card empty">No tournament yet.<br>Head to Setup to build your groups.
+      <div><button class="btn ghost small" onclick="document.querySelector('nav.tabs button[data-tab=setup]').click()">Go to Setup</button></div></div>`;
+    return;
+  }
+
+  let html = '';
+  groups.forEach(g=>{
+    const {order, stats} = sortedIndices(g);
+    html += `<div class="card"><h2>${g.name}</h2>
+      <table class="standings">
+        <thead><tr>
+          <th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th>
+          <th>GF</th><th>GA</th><th>GD</th><th>Pts</th>
+        </tr></thead><tbody>`;
+    order.forEach((teamIdx, rank)=>{
+      const s = stats[teamIdx];
+      const qualified = rank<2;
+      html += `<tr class="${qualified?'qualified':''}">
+        <td>${s.name}${qualified?'<span class="qbadge">Q</span>':''}</td>
+        <td>${s.played}</td><td>${s.won}</td><td>${s.drawn}</td><td>${s.lost}</td>
+        <td>${s.gf}</td><td>${s.ga}</td><td>${s.gd}</td><td class="pts">${s.pts}</td>
+      </tr>`;
+    });
+    html += `</tbody></table></div>`;
+  });
+  el.innerHTML = html;
+}
+
+// ---------- KNOCKOUT ----------
+function renderKnockout(){
+  const el = document.getElementById('knockoutContent');
+  if(groups.length===0){
+    el.innerHTML = `<div class="card empty">No tournament yet.<br>Head to Setup to build your groups.
+      <div><button class="btn ghost small" onclick="document.querySelector('nav.tabs button[data-tab=setup]').click()">Go to Setup</button></div></div>`;
+    return;
+  }
+
+  const qualifiers = groups.map(g=>{
+    const {order, stats} = sortedIndices(g);
+    return { name:g.name, first: stats[order[0]].name, second: stats[order[1]].name };
+  });
+
+  let html = `<div class="card"><h2>Qualified Teams</h2>`;
+  qualifiers.forEach(q=>{
+    html += `<div class="ko-group">${q.name}: <b>1st — ${q.first}</b> &nbsp;|&nbsp; <b>2nd — ${q.second}</b></div>`;
+  });
+  html += `</div>`;
+
+  if(groups.length % 2 === 0){
+    html += `<div class="card"><h2>Round of ${groups.length*2} Pairings</h2>`;
+    for(let i=0;i<qualifiers.length;i+=2){
+      const A = qualifiers[i], B = qualifiers[i+1];
+      html += `<div class="matchup"><span>${A.first}</span><span class="vs">${A.name} 1st vs ${B.name} 2nd</span><span>${B.second}</span></div>`;
+      html += `<div class="matchup"><span>${B.first}</span><span class="vs">${B.name} 1st vs ${A.name} 2nd</span><span>${A.second}</span></div>`;
+    }
+    html += `</div>`;
+  } else {
+    html += `<div class="card"><span style="color:var(--chalk-dim);font-size:13px;">Add an even number of groups to preview cross-group knockout pairings.</span></div>`;
+  }
+
+  el.innerHTML = html;
+}
+
+// init
+document.getElementById('buildGroupsBtn').click();
+</script>
+
+</body>
+</html>
